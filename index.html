@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#da291c">
+<link rel="manifest" href="manifest.webmanifest">
+<title>My McD Wrapped 3.0</title>
+<style>
+:root{--red:#da291c;--yellow:#ffc72c;--ink:#202020;--muted:#6d6d6d;--paper:#fffaf0}
+*{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--red);color:white;padding:22px 18px 26px;border-radius:0 0 24px 24px}
+header .eyebrow{font-size:12px;letter-spacing:1.5px;font-weight:800;opacity:.85}
+h1{font-size:29px;line-height:1.05;margin:7px 0 6px}header p{margin:0;opacity:.9}
+main{max-width:760px;margin:auto;padding:16px 14px 90px}
+nav{display:flex;gap:8px;overflow:auto;margin:0 0 15px}
+nav button{white-space:nowrap;border:0;background:white;padding:11px 15px;border-radius:999px;font-weight:700;color:#444}
+nav button.active{background:var(--yellow);color:#171717}
+.card{background:white;border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 3px 14px #0000000a}
+h2{font-size:19px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+.big{font-size:30px;font-weight:850;letter-spacing:-1px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--paper);padding:13px;border-radius:14px}.stat small{display:block;color:var(--muted);font-weight:650}
+button,.btn{cursor:pointer;border:0;border-radius:12px;padding:12px 15px;font-weight:750;font-size:15px}
+.primary{background:var(--red);color:white}.yellow{background:var(--yellow);color:#1b1b1b}.light{background:#f0f0f0;color:#222}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font:inherit;background:white}
+label{display:block;font-size:13px;font-weight:700;margin:11px 0 5px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.item{display:grid;grid-template-columns:1fr 90px 34px;gap:7px;align-items:center;margin:7px 0}
+.item input{padding:9px}.item button{padding:8px;background:#f4eeee}
+.hidden{display:none!important}.receipt{border:2px dashed #ddd;padding:12px;border-radius:14px;text-align:center}
+#preview{max-width:100%;max-height:230px;border-radius:10px;margin-top:8px}
+.progress{height:9px;background:#eee;border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;background:var(--red)}
+.wrap{background:linear-gradient(145deg,#da291c,#a8140c);color:white;border-radius:20px;padding:22px;position:relative;overflow:hidden}
+.wrap:after{content:"🍟";position:absolute;right:5px;bottom:-25px;font-size:100px;opacity:.18}
+.wrap .tag{font-size:11px;letter-spacing:2px;font-weight:900;color:var(--yellow)}
+.wrap h2{font-size:26px;margin:8px 0}.wrap .hero{font-size:44px;font-weight:900;line-height:1.05;margin:15px 0}
+footer{text-align:center;color:#888;font-size:11px;padding:10px}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">DEIN PERSÖNLICHER FOOD-RECAP</div><h1>My McD<br>Wrapped 🍟</h1><p>Jeder Besuch zählt. Dein Jahr in Zahlen.</p></header>
+<main>
+<nav id="tabs">
+<button class="active" data-tab="home">Übersicht</button><button data-tab="scan">Beleg scannen</button><button data-tab="history">Verlauf</button><button data-tab="wrapped">Wrapped</button>
+</nav>
+<section id="home">
+<div class="card"><h2>Dein bisheriges Jahr</h2><div class="stats">
+<div class="stat"><small>Besuche</small><div class="big" id="visits">0</div></div>
+<div class="stat"><small>Ausgegeben</small><div class="big" id="spent">€0,00</div></div>
+<div class="stat"><small>Bestellte Artikel</small><div class="big" id="itemsCount">0</div></div>
+<div class="stat"><small>Lieblingsartikel</small><div class="big" id="favorite">–</div></div>
+<div class="stat"><small>Zeit im McDonald’s</small><div class="big" id="timeSpent">0 h</div></div>
+<div class="stat"><small>Ø Zeit pro Besuch</small><div class="big" id="avgTime">–</div></div>
+</div></div>
+<div class="card"><h2>Letzter Besuch</h2><div id="lastVisit" class="muted">Noch kein Beleg gespeichert. Scanne deinen ersten McDonald’s-Beleg!</div></div>
+<div class="card"><h2>So funktioniert’s</h2><p class="muted">1. Beleg fotografieren oder Bild auswählen. 2. Erkannte Positionen prüfen und korrigieren. 3. Speichern – dein Wrapped füllt sich automatisch.</p><button class="primary" onclick="showTab('scan')">Ersten Beleg hinzufügen</button></div>
+</section>
+<section id="scan" class="hidden">
+<div class="card"><h2>Beleg hinzufügen</h2>
+<label>Datum</label><input id="date" type="date">
+<label>Beleg fotografieren oder hochladen</label>
+<div class="receipt"><input id="photo" type="file" accept="image/*" capture="environment"><img id="preview" class="hidden"><p class="muted">Tipp: Fotografiere den Beleg möglichst gerade und bei gutem Licht.</p></div>
+<p id="ocrStatus" class="muted">Die Texterkennung läuft im Browser. Du kannst alles danach bearbeiten.</p>
+<button class="yellow" id="readBtn">Beleg auslesen</button>
+<label>Erkannte Positionen – bitte kontrollieren</label>
+<div id="items"></div>
+<button class="light" id="addItem">+ Position hinzufügen</button>
+<div class="row"><div><label>Gesamtsumme (€)</label><input id="total" type="number" step="0.01" min="0" placeholder="z. B. 12,40"></div><div><label>Restaurant / Ort (optional)</label><input id="place" placeholder="z. B. Graz"></div></div>
+<label>Ungefähre Zeit im McDonald’s (Minuten)</label><input id="duration" type="number" min="1" max="600" step="1" placeholder="z. B. 35"><p class="muted">Trage ein, wie lange du ungefähr dort warst. Die App berechnet daraus deine Jahresstatistik.</p>
+<p class="muted">Wenn die Texterkennung nichts erkennt, trage die Positionen einfach manuell ein.</p>
+<button class="primary" id="save">Besuch speichern</button>
+</div>
+</section>
+<section id="history" class="hidden"><div class="card"><h2>Deine Besuche</h2><div id="historyList" class="muted">Noch keine Besuche gespeichert.</div></div></section>
+<section id="wrapped" class="hidden">
+<div class="card"><h2>Dein Jahresrückblick</h2><label>Jahr auswählen</label><select id="year"></select>
+<div id="wrapContent" class="wrap"><div class="tag">MY MCD WRAPPED</div><h2>Dein Jahr auf einen Blick</h2><div class="hero">Noch<br>keine Daten</div><p>Speichere deine ersten Belege, damit dein Wrapped entstehen kann.</p></div>
+<div class="card"><h2>Deine Highlights</h2><div id="highlights" class="muted">Noch keine Daten.</div></div>
+<div class="card"><h2>Deine Top 10 Produkte</h2><div id="topItems" class="muted">Noch keine Daten.</div></div>
+<div class="card"><h2>Dein McD-Jahr im Überblick</h2><div id="monthChart" class="muted">Noch keine Daten.</div></div>
+<div class="card"><h2>Persönliche Rekorde</h2><div id="records" class="muted">Noch keine Daten.</div></div>
+<div class="card"><h2>Wrapped-Karte als Bild</h2><p class="muted">Erstelle eine Grafik zum Speichern oder Teilen.</p><canvas id="shareCanvas" width="1080" height="1350" style="width:100%;border-radius:14px;background:#da291c"></canvas><button class="yellow" id="downloadCard" style="margin-top:10px">Wrapped-Bild speichern</button></div>
+<p class="muted">Dein persönlicher Rückblick basiert nur auf den Belegen, die du hier gespeichert hast.</p><button class="yellow" id="share">Wrapped teilen</button>
+<div class="row" style="margin-top:10px"><button class="light" id="export">Daten exportieren</button><button class="light" id="importBtn">Backup importieren</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+</div>
+</section>
+<footer>Fanprojekt – nicht mit McDonald’s verbunden. Deine Daten bleiben in diesem Browser gespeichert.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let receipts=JSON.parse(localStorage.getItem('mcdReceipts')||'[]');
+let currentImage=null;
+function euro(n){return new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR'}).format(Number(n)||0)}
+function persist(){localStorage.setItem('mcdReceipts',JSON.stringify(receipts));render()}
+function showTab(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(tab).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='wrapped')renderWrapped()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function addItem(name='',price=''){const d=document.createElement('div');d.className='item';d.innerHTML='<input class="iname" placeholder="Artikel" value=""><input class="iprice" type="number" min="0" step=".01" placeholder="€"><button title="Entfernen">×</button>';d.querySelector('.iname').value=name;d.querySelector('.iprice').value=price;d.querySelector('button').onclick=()=>d.remove();$('items').appendChild(d)}
+$('addItem').onclick=()=>addItem();
+$('date').value=new Date().toISOString().slice(0,10);
+$('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;currentImage=f;$('preview').src=URL.createObjectURL(f);$('preview').classList.remove('hidden');$('ocrStatus').textContent='Bild bereit. Tippe auf „Beleg auslesen“.';
+};
+function parseReceipt(text){
+ const lines=text.split(/\n/).map(x=>x.trim()).filter(Boolean), found=[];
+ // Conservative extraction: line ending in a euro-like amount; user reviews all results.
+ for(const line of lines){
+  const m=line.match(/^(.{2,55}?)\s+(\d{1,3}[,.]\d{2})\s*(?:€|EUR)?$/i);
+  if(m && !/summe|gesamt|total|mwst|steuer|gegeben|rückgeld|change|subtotal/i.test(m[1])) found.push([m[1].replace(/[|]/g,'I').trim(),m[2].replace(',','.')]);
+ }
+ return found.slice(0,30);
+}
+$('readBtn').onclick=async()=>{
+ if(!currentImage){$('ocrStatus').textContent='Bitte zuerst ein Foto auswählen.';return}
+ if(!window.Tesseract){$('ocrStatus').textContent='Texterkennung konnte nicht geladen werden. Trage die Positionen manuell ein.';return}
+ $('readBtn').disabled=true;$('ocrStatus').textContent='Lese Beleg aus … das kann kurz dauern.';
+ try{const result=await Tesseract.recognize(currentImage,'deu+eng');const found=parseReceipt(result.data.text);$('items').innerHTML='';found.forEach(x=>addItem(x[0],x[1]));$('ocrStatus').textContent=found.length?`Ungefähr ${found.length} Position(en) erkannt. Bitte Namen und Preise prüfen.`:'Keine Positionen sicher erkannt. Bitte manuell eintragen.';const totals=result.data.text.match(/(?:gesamt|summe|total)[^\d]{0,15}(\d{1,3}[,.]\d{2})/i);if(totals)$('total').value=totals[1].replace(',','.');}
+ catch(e){$('ocrStatus').textContent='Auslesen fehlgeschlagen. Bitte Positionen manuell eintragen.'}
+ $('readBtn').disabled=false;
+};
+$('save').onclick=()=>{
+ const items=[...document.querySelectorAll('.item')].map(d=>({name:d.querySelector('.iname').value.trim(),price:Number(d.querySelector('.iprice').value)||0})).filter(x=>x.name);
+ const total=Number($('total').value)||items.reduce((s,x)=>s+x.price,0);
+ if(!items.length&&!total){alert('Bitte mindestens eine Position oder eine Gesamtsumme eintragen.');return}
+ receipts.push({id:Date.now(),date:$('date').value||new Date().toISOString().slice(0,10),place:$('place').value.trim(),items,total,duration:Number($('duration').value)||0});
+ persist();$('items').innerHTML='';$('total').value='';$('place').value='';$('duration').value='';$('photo').value='';$('preview').classList.add('hidden');currentImage=null;$('ocrStatus').textContent='Gespeichert!';showTab('home');
+};
+function formatDuration(mins){
+ mins=Math.round(Number(mins)||0);
+ if(!mins)return '–';
+ const h=Math.floor(mins/60), m=mins%60;
+ return h?`${h} h${m?` ${m} min`:''}`:`${m} min`;
+}
+function getStats(year){
+ const rs=receipts.filter(r=>(r.date||'').startsWith(String(year)));
+ const spent=rs.reduce((s,r)=>s+(Number(r.total)||0),0);
+ const its=rs.flatMap(r=>r.items||[]);
+ const counts={};its.forEach(i=>{counts[i.name]=(counts[i.name]||0)+1});
+ const durations=rs.reduce((s,r)=>s+(Number(r.duration)||0),0);
+ const longest=[...rs].sort((a,b)=>(Number(b.duration)||0)-(Number(a.duration)||0))[0];
+ const weekday={}; const months={};
+ rs.forEach(r=>{
+  const d=new Date(r.date+'T12:00:00');
+  const day=d.toLocaleDateString('de-AT',{weekday:'long'});
+  weekday[day]=(weekday[day]||0)+1;
+  const month=d.toLocaleDateString('de-AT',{month:'long'});
+  months[month]=(months[month]||0)+1;
+ });
+ const topDay=Object.entries(weekday).sort((a,b)=>b[1]-a[1])[0];
+ const topMonth=Object.entries(months).sort((a,b)=>b[1]-a[1])[0];
+ const fav=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+ return {rs,spent,its,counts,durations,longest,topDay,topMonth,fav};
+}
+function render(){
+ const y=new Date().getFullYear(), s=getStats(y);
+ $('visits').textContent=s.rs.length;$('spent').textContent=euro(s.spent);
+ $('itemsCount').textContent=s.its.length;$('favorite').textContent=s.fav?s.fav[0]:'–';
+ $('timeSpent').textContent=s.durations?formatDuration(s.durations):'0 h';
+ $('avgTime').textContent=s.rs.length&&s.durations?formatDuration(s.durations/s.rs.length):'–';
+ const last=[...receipts].sort((a,b)=>b.date.localeCompare(a.date))[0];
+ $('lastVisit').textContent=last?`${last.date} · ${euro(last.total)} · ${formatDuration(last.duration)} vor Ort · ${(last.items||[]).map(x=>x.name).join(', ')||'Keine Artikel erfasst'}`:'Noch kein Beleg gespeichert. Scanne deinen ersten McDonald’s-Beleg!';
+ $('historyList').innerHTML=receipts.length?[...receipts].sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<div style="padding:12px 0;border-bottom:1px solid #eee"><b>${r.date}</b> · ${euro(r.total)} · ${formatDuration(r.duration)}<div class="muted">${escapeHtml(r.place||'Ort nicht angegeben')} · ${(r.items||[]).map(i=>escapeHtml(i.name)).join(' · ')||'Keine Artikel'}</div><button class="light" style="margin-top:7px" onclick="removeReceipt(${r.id})">Eintrag löschen</button></div>`).join(''):'Noch keine Besuche gespeichert.';
+ const years=[...new Set([y,...receipts.map(r=>Number((r.date||'').slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a);
+ $('year').innerHTML=years.map(v=>`<option>${v}</option>`).join('');
+}
+function renderWrapped(){
+ const y=Number($('year').value)||new Date().getFullYear(), s=getStats(y);
+ const avg=s.rs.length?s.durations/s.rs.length:0;
+ const top=Object.entries(s.counts).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ $('wrapContent').innerHTML=`<div class="tag">MY MCD WRAPPED · ${y}</div><h2>Dein Jahr. Dein Geschmack.</h2><div class="hero">${s.rs.length} Besuch${s.rs.length===1?'':'e'}</div><p>Du hast insgesamt <b>${euro(s.spent)}</b> ausgegeben und <b>${s.its.length}</b> Artikel erfasst.</p><div style="height:1px;background:#ffffff55;margin:17px 0"></div><p>⏱️ Geschätzte Zeit bei McDonald’s</p><h2>${formatDuration(s.durations)}</h2><p>Im Schnitt <b>${formatDuration(avg)}</b> pro Besuch.</p><p>🏆 Dein meistbestellter Artikel</p><h2>${s.fav?escapeHtml(s.fav[0]):'Noch kein Favorit'}</h2><p>💳 Durchschnitt pro Besuch: <b>${euro(s.rs.length?s.spent/s.rs.length:0)}</b></p><p>🍟 Danke, dass du dein Jahr festgehalten hast!</p>`;
+ $('highlights').innerHTML=s.rs.length?`<p>📅 Dein häufigster McDonald’s-Wochentag: <b>${s.topDay?s.topDay[0]:'–'}</b> (${s.topDay?s.topDay[1]:0} Besuche)</p><p>🗓️ Dein aktivster Monat: <b>${s.topMonth?s.topMonth[0]:'–'}</b> (${s.topMonth?s.topMonth[1]:0} Besuche)</p><p>🕒 Dein längster gespeicherter Aufenthalt: <b>${formatDuration(s.longest?.duration)}</b>${s.longest?` am ${s.longest.date}`:''}</p><p>📍 Häufigster Ort: <b>${(()=>{const c={};s.rs.forEach(r=>{if(r.place)c[r.place]=(c[r.place]||0)+1});const f=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return f?escapeHtml(f[0]):'Noch kein Ort erfasst'})()}</b></p>`:'Noch keine Daten.';
+ $('topItems').innerHTML=top.length?top.map(([name,count],i)=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span>${i+1}. ${escapeHtml(name)}</span><b>${count}×</b></div>`).join(''):'Noch keine Produkte erfasst.';
+ const monthNames=['Jän','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+ const monthCounts=Array(12).fill(0);
+ s.rs.forEach(r=>{const m=Number((r.date||'').slice(5,7));if(m>=1&&m<=12)monthCounts[m-1]++});
+ const maxMonth=Math.max(1,...monthCounts);
+ $('monthChart').innerHTML='<div style="display:flex;align-items:end;gap:6px;height:145px;padding:8px 0">'+monthCounts.map((v,i)=>`<div title="${monthNames[i]}: ${v} Besuche" style="flex:1;text-align:center;height:100%;display:flex;flex-direction:column;justify-content:end;gap:5px"><b style="font-size:11px">${v||''}</b><div style="height:${Math.max(3, v/maxMonth*105)}px;background:#da291c;border-radius:5px 5px 0 0"></div><small style="font-size:10px;color:#666">${monthNames[i]}</small></div>`).join('')+'</div><p class="muted">Anzahl deiner gespeicherten Besuche pro Monat.</p>';
+ const priciest=[...s.rs].sort((a,b)=>(Number(b.total)||0)-(Number(a.total)||0))[0];
+ const longestVisit=[...s.rs].filter(r=>Number(r.duration)>0).sort((a,b)=>Number(b.duration)-Number(a.duration))[0];
+ const mostItems=[...s.rs].sort((a,b)=>(b.items||[]).length-(a.items||[]).length)[0];
+ $('records').innerHTML=s.rs.length?`<p>💸 Teuerster Besuch: <b>${priciest?euro(priciest.total):'–'}</b>${priciest?` am ${priciest.date}`:''}</p><p>⏱️ Längster Aufenthalt: <b>${formatDuration(longestVisit?.duration)}</b>${longestVisit?` am ${longestVisit.date}`:''}</p><p>🛍️ Meiste verschiedene erfasste Positionen bei einem Besuch: <b>${mostItems?(mostItems.items||[]).length:0}</b></p><p>📊 Besuche pro Monat im Durchschnitt: <b>${(s.rs.length/12).toFixed(1).replace('.',',')}</b></p>`:'Noch keine Rekorde vorhanden.';
+ drawWrappedCard(y,s,avg);
+}
+function drawWrappedCard(y,s,avg){
+ const c=$('shareCanvas');if(!c)return;const ctx=c.getContext('2d');
+ ctx.fillStyle='#da291c';ctx.fillRect(0,0,c.width,c.height);
+ ctx.fillStyle='#ffc72c';ctx.font='bold 42px Arial';ctx.fillText('MY MCD WRAPPED',75,110);
+ ctx.fillStyle='#fff';ctx.font='bold 76px Arial';ctx.fillText(String(y),75,205);
+ ctx.font='bold 94px Arial';ctx.fillText(`${s.rs.length} BESUCHE`,75,370);
+ ctx.font='bold 54px Arial';ctx.fillText(`Ausgegeben: ${euro(s.spent)}`,75,500);
+ ctx.fillText(`Zeit im MCI: ${formatDuration(s.durations)}`,75,595);
+ ctx.font='bold 46px Arial';ctx.fillText('DEIN TOP-PRODUKT',75,760);
+ ctx.font='bold 64px Arial';const fav=s.fav?s.fav[0]:'Noch keines';ctx.fillText(fav.length>20?fav.slice(0,20)+'…':fav,75,850);
+ ctx.font='38px Arial';ctx.fillText(`Ø Aufenthalt: ${formatDuration(avg)}`,75,970);
+ ctx.fillText(`Ø pro Besuch: ${euro(s.rs.length?s.spent/s.rs.length:0)}`,75,1040);
+ ctx.fillStyle='#ffc72c';ctx.font='bold 38px Arial';ctx.fillText('DEIN JAHR. DEIN GESCHMACK. 🍟',75,1210);
+ ctx.fillStyle='#ffffffaa';ctx.font='26px Arial';ctx.fillText('Persönliche Statistik aus selbst erfassten Belegen',75,1280);
+}
+
+$('year').onchange=renderWrapped;
+$('share').onclick=async()=>{const text=$('wrapContent').innerText;if(navigator.share){try{await navigator.share({title:'Mein McD Wrapped',text})}catch(e){}}else{await navigator.clipboard.writeText(text);alert('Wrapped-Text kopiert!')}};
+$('downloadCard').onclick=()=>{const a=document.createElement('a');a.download='my-mcd-wrapped.png';a.href=$('shareCanvas').toDataURL('image/png');a.click()};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(receipts,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-mcd-wrapped-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();if(confirm('Backup importieren und aktuelle Daten ersetzen?')){receipts=data;persist();renderWrapped();alert('Backup importiert.')}}catch(err){alert('Datei ist kein gültiges Backup.')}e.target.value=''};
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
